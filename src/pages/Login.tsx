@@ -234,9 +234,13 @@ const handleOTPResend = async () => {
       // Hash password
       const hashedPassword = await bcrypt.hash(signupForm.password, 10);
 
+      // Generate UUID for new user
+      const userId = crypto.randomUUID();
+
       const { error } = await supabase
         .from("users")
         .insert([{
+          id: userId,
           name: signupForm.name,
           email: signupForm.email,
           password: hashedPassword,
