@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { getUserFromStorage } from "@/lib/userUtils";
 import Sidebar from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,8 +86,16 @@ const Notifications = () => {
   const [creating, setCreating] = useState(false);
   const { toast } = useToast();
 
-  // Get current user
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const [user, setUser] = useState<any>(null);
+
+  // Load and validate user
+  useEffect(() => {
+    const loadUser = async () => {
+      const validUser = await getUserFromStorage();
+      setUser(validUser);
+    };
+    loadUser();
+  }, []);
 
   const loadNotifications = async () => {
     if (!user?.id) {

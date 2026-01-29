@@ -13,6 +13,7 @@ import { format } from "date-fns";
 import Sidebar from "@/components/Sidebar";
 import { useSupabaseClient, useUser } from '@supabase/auth-helpers-react';
 import { autoCreateNotifications } from "@/lib/notificationService";
+import { validateUserID } from "@/lib/uuidUtils";
 
 
 interface Committee {
@@ -79,21 +80,37 @@ const handleSubmit = async (e: React.FormEvent) => {
     return;
   }
   
+  // Validate user ID
+  const userValidation = validateUserID(user.id);
+  if (!userValidation.valid) {
+    toast({
+      title: "Invalid User",
+      description: userValidation.error || "Please log in again.",
+      variant: "destructive"
+    });
+    return;
+  }
+
   const { data, error } = await supabase.from('event_requests').insert([{
-    user_id: user.id,
-    event_title: formData.eventTitle,
+    requester_id: user.id,
+    title: formData.eventTitle,
     event_type: formData.eventType,
-    description: formData.description,
-    start_date: formData.startDate ? formData.startDate.toISOString().split('T')[0] : null,
-    end_date: formData.endDate ? formData.endDate.toISOString().split('T')[0] : null,
-    venue: formData.venue,
-    expected_participants: formData.expectedParticipants ? Number(formData.expectedParticipants) : null,
-    budget: formData.budget ? Number(formData.budget) : null,
-    objectives: formData.objectives,
-    target_audience: formData.targetAudience,
-    requirements: formData.requirements,
-    committees: JSON.stringify(committees),
-    status: 'pending'
+    description: formData.description || formData.objectives || '',
+    date: formData.startDate ? formData.startDate.toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+    time: '00:00:00',
+    venue: formData.venue || 'TBA',
+    expected_participants: formData.expectedParticipants ? Number(formData.expectedParticipants) : 50,
+    budget_estimate: formData.budget ? Number(formData.budget) : null,
+    requirements: formData.requirements || formData.objectives || null,
+    request_reason: formData.objectives || formData.description || 'Event request',
+    status: 'pending',
+    form_data: {
+      start_date: formData.startDate ? formData.startDate.toISOString().split('T')[0] : null,
+      end_date: formData.endDate ? formData.endDate.toISOString().split('T')[0] : null,
+      objectives: formData.objectives,
+      target_audience: formData.targetAudience,
+      committees: committees
+    }
   }]).select().single();
   
   if (error) {

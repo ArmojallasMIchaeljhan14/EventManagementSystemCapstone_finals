@@ -357,23 +357,28 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      const parsedUser = JSON.parse(userData);
-      setUser(parsedUser);
+    const loadUser = async () => {
+      const { getUserFromStorage } = await import("@/lib/userUtils");
+      const parsedUser = await getUserFromStorage();
       
-      if (parsedUser.role !== "admin") {
-        if (parsedUser.role === "participant") {
-          navigate("/participant-dashboard");
-        } else if (parsedUser.role === "organizer") {
-          navigate("/organizer-dashboard");
-        } else {
-          navigate("/login");
+      if (parsedUser) {
+        setUser(parsedUser);
+        
+        if (parsedUser.role !== "admin") {
+          if (parsedUser.role === "participant") {
+            navigate("/participant-dashboard");
+          } else if (parsedUser.role === "organizer") {
+            navigate("/organizer-dashboard");
+          } else {
+            navigate("/login");
+          }
         }
+      } else {
+        navigate("/login");
       }
-    } else {
-      navigate("/login");
-    }
+    };
+    
+    loadUser();
   }, [navigate]);
 
   useEffect(() => {

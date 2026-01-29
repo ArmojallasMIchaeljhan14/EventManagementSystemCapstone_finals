@@ -127,7 +127,13 @@ const Calendar = () => {
       console.log('📅 Loading calendar events...');
       
       // Get current user for proper database access
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const { getUserFromStorage } = await import("@/lib/userUtils");
+      const user = await getUserFromStorage();
+      if (!user) {
+        console.warn('No valid user found');
+        setLoading(false);
+        return;
+      }
       console.log('Current user:', user);
       
       // Get custom events from database
@@ -233,7 +239,17 @@ const Calendar = () => {
 
     setLoading(true);
     try {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const { getUserFromStorage } = await import("@/lib/userUtils");
+      const user = await getUserFromStorage();
+      if (!user?.id) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to save events.",
+          variant: "destructive"
+        });
+        setLoading(false);
+        return;
+      }
       console.log('💾 Saving event:', eventForm);
       console.log('Current user:', user);
       console.log('📅 Date being saved:', eventForm.date, '(Philippines timezone)');

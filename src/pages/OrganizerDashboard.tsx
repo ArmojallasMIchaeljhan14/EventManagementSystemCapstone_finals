@@ -47,6 +47,7 @@ import logo from "@/assets/image.png";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/hooks/use-toast";
 import { autoCreateNotifications } from "@/lib/notificationService";
+import { validateUserID } from "@/lib/uuidUtils";
 import { 
   SharedVenue, 
   uploadVenueImage,
@@ -2188,22 +2189,27 @@ const OrganizerDashboard = () => {
   };
 
   useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      const parsedUser = JSON.parse(userData);
-      setUser(parsedUser);
+    const loadUser = async () => {
+      const { getUserFromStorage } = await import("@/lib/userUtils");
+      const parsedUser = await getUserFromStorage();
       
-      // Check if user is organizer
-      if (parsedUser.role !== "organizer") {
-        if (parsedUser.role === "participant") {
-          navigate("/participant-dashboard");
-        } else {
-          navigate("/dashboard");
+      if (parsedUser) {
+        setUser(parsedUser);
+        
+        // Check if user is organizer
+        if (parsedUser.role !== "organizer") {
+          if (parsedUser.role === "participant") {
+            navigate("/participant-dashboard");
+          } else {
+            navigate("/dashboard");
+          }
         }
+      } else {
+        navigate("/login");
       }
-    } else {
-      navigate("/login");
-    }
+    };
+    
+    loadUser();
   }, [navigate]);
 
   // Load data when user is set
@@ -2731,6 +2737,19 @@ const OrganizerDashboard = () => {
 
     try {
       setLoading(true);
+      
+      // Validate user ID is a valid UUID
+      const userValidation = validateUserID(user?.id);
+      if (!userValidation.valid) {
+        toast({
+          title: "Invalid User",
+          description: userValidation.error || "Please log in again.",
+          variant: "destructive"
+        });
+        setLoading(false);
+        return;
+      }
+
       console.log('Submitting event request for user:', user.id);
       console.log('Request data:', newEventRequest);
 

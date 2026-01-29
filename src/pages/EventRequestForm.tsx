@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,8 @@ import { CalendarIcon, Plus, Trash2, Upload, Download, FileText, Send, Heart, Sp
 import Sidebar from "@/components/Sidebar";
 import { supabase } from "@/lib/supabaseClient";
 import { autoCreateNotifications } from "@/lib/notificationService";
+import { validateUserID } from "@/lib/uuidUtils";
+import { getUserFromStorage } from "@/lib/userUtils";
 
 interface EventRequestForm {
   // Request Details
@@ -54,6 +57,7 @@ interface EventRequestForm {
 }
 
 const EventRequestFormComponent = () => {
+  const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -241,7 +245,7 @@ const EventRequestFormComponent = () => {
     setLoading(true);
 
     try {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
+      const user = await getUserFromStorage();
       
       if (!user?.id) {
         toast({
@@ -249,6 +253,7 @@ const EventRequestFormComponent = () => {
           description: "Please log in to submit an event request.",
           variant: "destructive"
         });
+        navigate("/login");
         return;
       }
 
@@ -258,6 +263,18 @@ const EventRequestFormComponent = () => {
         status: "submitted",
         dateOfSubmission: new Date().toISOString().split('T')[0]
       };
+
+      // Validate user ID is a valid UUID
+      const userValidation = validateUserID(user.id);
+      if (!userValidation.valid) {
+        toast({
+          title: "Invalid User",
+          description: userValidation.error || "Please log in again.",
+          variant: "destructive"
+        });
+        navigate("/login");
+        return;
+      }
 
       const { data, error } = await supabase
         .from('event_requests')
@@ -271,9 +288,8 @@ const EventRequestFormComponent = () => {
           venue: formData.venue,
           expected_participants: parseInt(formData.participants) || 0,
           request_reason: formData.purpose,
-          form_data: JSON.stringify(submissionData),
-          status: 'pending',
-          requester_name: formData.eventRequestedBy
+          form_data: submissionData, // Store as JSONB object, not stringified
+          status: 'pending'
         }])
         .select()
         .single();

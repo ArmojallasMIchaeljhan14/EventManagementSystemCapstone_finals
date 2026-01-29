@@ -127,6 +127,7 @@ CREATE TABLE IF NOT EXISTS event_requests (
   approved_event_id UUID REFERENCES events(id) ON DELETE SET NULL,
   rejection_reason TEXT,
   priority_score INTEGER DEFAULT 0,
+  form_data JSONB,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );
@@ -153,6 +154,7 @@ BEGIN
     ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS approved_event_id UUID REFERENCES events(id) ON DELETE SET NULL;
     ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
     ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS priority_score INTEGER DEFAULT 0;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS form_data JSONB;
     ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
     ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
   END IF;

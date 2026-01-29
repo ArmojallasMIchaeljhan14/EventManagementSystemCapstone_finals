@@ -11,6 +11,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { OTPInput } from "@/components/OTPInput";
 import { generateOTP, storeOTP, verifyOTP, sendOTPEmail } from "../lib/otpService";
+import { validateUserID } from "../lib/uuidUtils";
 import bcrypt from "bcryptjs";
 
 const ROLES = [
@@ -124,6 +125,17 @@ const handleOTPVerify = async (otp: string) => {
       toast({
         title: "Invalid OTP",
         description: error || "Please check your code and try again.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate user ID is a valid UUID before storing
+    const userValidation = validateUserID(pendingUser?.id);
+    if (!userValidation.valid) {
+      toast({
+        title: "Invalid User",
+        description: userValidation.error || "User ID is invalid. Please contact support.",
         variant: "destructive"
       });
       return;

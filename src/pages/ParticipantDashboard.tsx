@@ -46,6 +46,7 @@ import Sidebar from "@/components/Sidebar";
 import logo from "@/assets/image.png";
 import { supabase } from "@/lib/supabaseClient";
 import { registrationService } from "@/lib/registrationService";
+import { validateUserID } from "@/lib/uuidUtils";
 import { useToast } from "@/hooks/use-toast";
 import { 
   getAllMultimediaPosts, 
@@ -250,22 +251,27 @@ const ParticipantDashboard = () => {
 
   // Auth check
   useEffect(() => {
-    const userData = localStorage.getItem("user");
-    if (userData) {
-      const parsedUser = JSON.parse(userData);
-      setUser(parsedUser);
+    const loadUser = async () => {
+      const { getUserFromStorage } = await import("@/lib/userUtils");
+      const parsedUser = await getUserFromStorage();
       
-      // Check if user is participant
-      if (parsedUser.role !== "participant") {
-        if (parsedUser.role === "organizer") {
-          navigate("/organizer-dashboard");
-        } else {
-          navigate("/dashboard");
+      if (parsedUser) {
+        setUser(parsedUser);
+        
+        // Check if user is participant
+        if (parsedUser.role !== "participant") {
+          if (parsedUser.role === "organizer") {
+            navigate("/organizer-dashboard");
+          } else {
+            navigate("/dashboard");
+          }
         }
+      } else {
+        navigate("/login");
       }
-    } else {
-      navigate("/login");
-    }
+    };
+    
+    loadUser();
   }, [navigate]);
 
   // Load data when user is set
@@ -951,6 +957,18 @@ const ParticipantDashboard = () => {
 
     try {
       setLoading(true);
+      
+      // Validate user ID is a valid UUID
+      const userValidation = validateUserID(user?.id);
+      if (!userValidation.valid) {
+        toast({
+          title: "Invalid User",
+          description: userValidation.error || "Please log in again.",
+          variant: "destructive"
+        });
+        setLoading(false);
+        return;
+      }
       
       const requestData = {
         requester_id: user.id,
