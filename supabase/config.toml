@@ -1,9 +1,6 @@
 # Supabase Configuration
 # This file is used by Supabase CLI for local development
 
-[project]
-name = "EventManagementSystem"
-
 [api]
 enabled = true
 port = 54321
@@ -14,7 +11,7 @@ max_rows = 1000
 [db]
 port = 54322
 shadow_port = 54320
-major_version = 15
+major_version = 17
 
 [studio]
 enabled = true

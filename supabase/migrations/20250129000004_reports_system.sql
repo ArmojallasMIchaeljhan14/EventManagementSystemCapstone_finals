@@ -35,7 +35,7 @@ DROP POLICY IF EXISTS "Users can view their own reports" ON reports;
 CREATE POLICY "Users can view their own reports" ON reports
   FOR SELECT USING (
     auth.uid() = reporter_id OR 
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
+    EXISTS (SELECT 1 FROM public.users WHERE id::text = auth.uid()::text AND role = 'admin')
   );
 
 DROP POLICY IF EXISTS "Users can create their own reports" ON reports;
@@ -45,7 +45,7 @@ CREATE POLICY "Users can create their own reports" ON reports
 DROP POLICY IF EXISTS "Admins can update reports" ON reports;
 CREATE POLICY "Admins can update reports" ON reports
   FOR UPDATE USING (
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
+    EXISTS (SELECT 1 FROM public.users WHERE id::text = auth.uid()::text AND role = 'admin')
   );
 
 -- Create RLS policies for report_messages
@@ -53,7 +53,7 @@ DROP POLICY IF EXISTS "Users can view messages from their reports" ON report_mes
 CREATE POLICY "Users can view messages from their reports" ON report_messages
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM reports WHERE id = report_id AND reporter_id = auth.uid()) OR
-    EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
+    EXISTS (SELECT 1 FROM public.users WHERE id::text = auth.uid()::text AND role = 'admin')
   );
 
 DROP POLICY IF EXISTS "Users and admins can create messages" ON report_messages;
@@ -61,7 +61,7 @@ CREATE POLICY "Users and admins can create messages" ON report_messages
   FOR INSERT WITH CHECK (
     auth.uid() = sender_id AND (
       EXISTS (SELECT 1 FROM reports WHERE id = report_id AND reporter_id = auth.uid()) OR
-      EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND role = 'admin')
+      EXISTS (SELECT 1 FROM public.users WHERE id::text = auth.uid()::text AND role = 'admin')
     )
   );
 

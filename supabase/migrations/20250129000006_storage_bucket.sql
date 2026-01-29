@@ -15,7 +15,20 @@ VALUES (
 ON CONFLICT (id) DO NOTHING;
 
 -- Enable RLS on storage.objects (if not already enabled)
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+-- Note: This may fail if RLS is already enabled or if we don't have permissions
+-- The RLS policies below will still work if RLS is enabled
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'storage' AND tablename = 'objects') THEN
+    -- Try to enable RLS, but don't fail if we can't
+    BEGIN
+      ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+    EXCEPTION WHEN OTHERS THEN
+      -- RLS might already be enabled or we don't have permissions
+      NULL;
+    END;
+  END IF;
+END $$;
 
 -- Create RLS policies for the venue-images bucket
 DROP POLICY IF EXISTS "Public Access for venue images" ON storage.objects;

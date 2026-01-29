@@ -110,7 +110,7 @@ CREATE POLICY "Admins can view all registrations" ON event_registrations
   FOR ALL USING (
     EXISTS (
       SELECT 1 FROM public.users 
-      WHERE id = auth.uid() 
+      WHERE id::text = auth.uid()::text
       AND role IN ('admin', 'organizer')
     )
   );

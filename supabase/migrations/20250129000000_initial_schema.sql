@@ -131,6 +131,33 @@ CREATE TABLE IF NOT EXISTS event_requests (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW() NOT NULL
 );
 
+-- Add missing columns if table already exists with different schema
+DO $$
+BEGIN
+  IF EXISTS (SELECT FROM pg_tables WHERE schemaname = 'public' AND tablename = 'event_requests') THEN
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS requester_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS title VARCHAR(255);
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS description TEXT;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS date DATE;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS time TIME;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS venue VARCHAR(255);
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS event_type VARCHAR(100);
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS expected_participants INTEGER DEFAULT 50;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS requirements TEXT;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS budget_estimate DECIMAL(10,2);
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS request_reason TEXT;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'pending';
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS admin_comments TEXT;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS reviewed_by UUID REFERENCES auth.users(id);
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMP WITH TIME ZONE;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS approved_event_id UUID REFERENCES events(id) ON DELETE SET NULL;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS priority_score INTEGER DEFAULT 0;
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+    ALTER TABLE event_requests ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+  END IF;
+END $$;
+
 -- Venues Table
 CREATE TABLE IF NOT EXISTS venues (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -221,9 +248,19 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_unread ON notifications(user_id, is_read);
 CREATE INDEX IF NOT EXISTS idx_notifications_type ON notifications(type);
 
-CREATE INDEX IF NOT EXISTS idx_event_requests_requester ON event_requests(requester_id);
-CREATE INDEX IF NOT EXISTS idx_event_requests_status ON event_requests(status);
-CREATE INDEX IF NOT EXISTS idx_event_requests_date ON event_requests(date);
+-- Create indexes only if columns exist
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'event_requests' AND column_name = 'requester_id') THEN
+    CREATE INDEX IF NOT EXISTS idx_event_requests_requester ON event_requests(requester_id);
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'event_requests' AND column_name = 'status') THEN
+    CREATE INDEX IF NOT EXISTS idx_event_requests_status ON event_requests(status);
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'event_requests' AND column_name = 'date') THEN
+    CREATE INDEX IF NOT EXISTS idx_event_requests_date ON event_requests(date);
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_venues_active ON venues(is_active);
 CREATE INDEX IF NOT EXISTS idx_venues_type ON venues(venue_type);
@@ -250,7 +287,7 @@ CREATE POLICY "Admins can view all requests" ON event_requests
   FOR SELECT USING (
     EXISTS (
       SELECT 1 FROM public.users 
-      WHERE id = auth.uid() 
+      WHERE id::text = auth.uid()::text
       AND role = 'admin'
     )
   );
