@@ -75,17 +75,23 @@ coverage/
 # TypeScript
 *.tsbuildinfo
 
-# SQL files (backups, migrations, fixes)
+# SQL files (backups, fixes) - but keep Supabase migrations
 *.sql
+!supabase/migrations/*.sql
 *.sql.bak
 db/*.sql
 db/*.backup
 db/*.dump
 db/*.md
 
-# Documentation files (except README)
+# Keep Supabase folder (migrations and config)
+!supabase/
+!supabase/**
+
+# Documentation files (except README and Supabase docs)
 *.md
 !README.md
+!supabase/**/*.md
 
 # PHPMailer
 PHPMailer/
