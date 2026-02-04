@@ -20,7 +20,8 @@ import AdminAnalytics from "./pages/AdminAnalytics";
 import Multimedia from "./pages/multimedia";
 import AdminMultimedia from "./pages/AdminMultimedia";
 import AdminProgramFlow from "./pages/AdminProgramFlow";
- 
+import VideoGenerator from "./pages/VideoGenerator";
+
 
 // 1. Change the wrapper to use a white background
 const WhiteWrapper = ({ children }: { children: React.ReactNode }) => (
@@ -204,12 +205,28 @@ const App = () => (
               </ProtectedRoute>
             } 
           />
+
+            {/* NEW VIDEO GENERATOR ROUTE */}
+          <Route 
+            path="/video-generator" 
+            element={
+              <ProtectedRoute>
+                <WhiteWrapper>
+                  <VideoGenerator /> 
+                </WhiteWrapper>
+              </ProtectedRoute>
+            } 
+          />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<WhiteWrapper><NotFound /></WhiteWrapper>} />
         </Routes>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
+
+
+
+       
 );
 
 export default App;

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom"; // Added for navigation
 import Sidebar from "@/components/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +15,8 @@ import {
   Eye,
   Calendar,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Wand2 // Added for the AI button icon
 } from "lucide-react";
 import { 
   MultimediaPost, 
@@ -24,6 +26,7 @@ import {
 } from "@/lib/multimediaService";
 
 const AdminMultimediaView = () => {
+  const navigate = useNavigate(); // Navigation hook
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [posts, setPosts] = useState<MultimediaPost[]>([]);
   const [search, setSearch] = useState("");
@@ -75,7 +78,6 @@ const AdminMultimediaView = () => {
     
     setShowComments(prev => ({ ...prev, [postId]: !isCurrentlyShowing }));
     
-    // If showing comments and we don't have them loaded, load them
     if (!isCurrentlyShowing && !postComments[postId]) {
       console.log('📥 ADMIN: Loading comments...');
       await loadCommentsForPost(postId);
@@ -122,19 +124,27 @@ const AdminMultimediaView = () => {
     <div className="flex h-screen w-screen bg-white overflow-hidden">
       <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
       <main className="flex-1 flex flex-col h-screen w-full p-0 m-0">
+        
+        {/* UPDATED HEADER: Now includes the AI Generation Button */}
         <header className="bg-gradient-to-r from-purple-500 to-pink-500 px-6 py-4 flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold text-white"> Admin Multimedia Monitor</h1>
             <p className="text-purple-100 text-sm">View organizer posts and activity</p>
           </div>
+
+          {/* NEW: Navigation Button to AI Generator */}
+          <Button 
+            onClick={() => navigate("/video-generator")}
+            className="bg-white text-purple-600 hover:bg-purple-50 font-bold px-4 py-2 rounded-lg flex items-center gap-2 transition-transform active:scale-95"
+          >
+            <Wand2 className="w-4 h-4" />
+            AI Video Generator
+          </Button>
         </header>
         
         <section className="flex-1 flex flex-col items-center justify-start bg-gray-50 p-4 overflow-auto">
           <div className="w-full max-w-6xl">
             
-            {/* Stats Cards */}
-           
-
             {/* Search and Filter */}
             <div className="bg-white rounded-lg shadow p-4 mb-6">
               <div className="flex flex-col md:flex-row gap-4 items-center">
@@ -187,7 +197,7 @@ const AdminMultimediaView = () => {
             </div>
 
             {/* Posts Feed (READ-ONLY) */}
-            <div className="space-y-6">
+            <div className="space-y-6 pb-10">
               {filteredPosts.length === 0 ? (
                 <div className="text-center py-12 bg-white rounded-lg shadow-md">
                   <Eye className="w-16 h-16 text-gray-400 mx-auto mb-4" />
@@ -197,7 +207,7 @@ const AdminMultimediaView = () => {
                   <p className="text-gray-500">
                     {search || filterType !== "all" 
                       ? "Try adjusting your search or filter criteria"
-                      : "Organizers haven't posted anything yet. They can share content from their dashboard."
+                      : "Organizers haven't posted anything yet."
                     }
                   </p>
                 </div>
@@ -303,7 +313,6 @@ const AdminMultimediaView = () => {
                         <div className="flex items-center gap-2 mb-3">
                           <MessageCircle className="w-4 h-4 text-blue-500" />
                           <span className="font-medium text-gray-700">Comments ({post.comments_count})</span>
-                          <span className="text-xs text-gray-500 bg-blue-100 px-2 py-1 rounded">Admin View</span>
                         </div>
                         
                         {postComments[post.id] && postComments[post.id].length > 0 ? (
@@ -316,12 +325,7 @@ const AdminMultimediaView = () => {
                                   </div>
                                   <span className="font-medium text-gray-900 text-sm">{comment.user_name}</span>
                                   <span className="text-xs text-gray-500">
-                                    {new Date(comment.created_at).toLocaleDateString('en-US', {
-                                      month: 'short',
-                                      day: 'numeric',
-                                      hour: '2-digit',
-                                      minute: '2-digit'
-                                    })}
+                                    {formatDate(comment.created_at)}
                                   </span>
                                 </div>
                                 <p className="text-gray-800 text-sm leading-relaxed">{comment.comment_text}</p>
@@ -330,12 +334,11 @@ const AdminMultimediaView = () => {
                           </div>
                         ) : postComments[post.id] ? (
                           <div className="text-center py-4 text-gray-500 text-sm">
-                            <MessageCircle className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                             No comments yet
                           </div>
                         ) : (
-                          <div className="text-center py-4 text-gray-500 text-sm">
-                            <div className="animate-pulse">Loading comments...</div>
+                          <div className="text-center py-4 text-gray-500 text-sm animate-pulse">
+                            Loading comments...
                           </div>
                         )}
                       </div>

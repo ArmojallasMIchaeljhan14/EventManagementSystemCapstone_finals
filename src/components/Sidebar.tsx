@@ -14,7 +14,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Calendar as CalendarIcon,
-  CalendarDays
+  CalendarDays,
+  Sparkles,
+  Eye
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -32,6 +34,8 @@ const sidebarItems = [
   { title: "Approvals", url: "/approvals", icon: CheckSquare },
   { title: "Feedback", url: "/feedback", icon: MessageCircle },
   { title: "Reports & Analytics", url: "/reports", icon: BarChart3 },
+  {title: "Multimedia Monitor",path: "/admin-multimedia",icon: Eye},
+  {title: "AI Video Generator",url: "/video-generator",icon: Sparkles},
 ];
 
 interface SidebarProps {
@@ -92,6 +96,8 @@ const Sidebar = ({ collapsed, onToggle, activeTab, onTabChange }: SidebarProps) 
                   currentPath.includes('/approvals') || 
                   currentPath.includes('/feedback') || 
                   currentPath.includes('/reports');
+                   currentPath.includes('/admin-multimedia');
+                   currentPath.includes('/video-generator');
   const isParticipant = currentPath.includes('/participant-dashboard') || user?.role === 'participant';
   
   // Dynamic navigation based on user role
@@ -128,6 +134,8 @@ const Sidebar = ({ collapsed, onToggle, activeTab, onTabChange }: SidebarProps) 
         { title: "Approvals", url: "/approvals", icon: CheckSquare },
         { title: "Feedback", url: "/feedback", icon: MessageCircle },
         { title: "Reports", url: "/reports", icon: BarChart3 },
+          {title: "Multimedia Monitor",path: "/admin-multimedia",icon: Eye},
+  {title: "AI Video Generator",url: "/video-generator",icon: Sparkles},
       ];
     } else {
       // ORGANIZER navigation - tabbed structure
@@ -139,6 +147,8 @@ const Sidebar = ({ collapsed, onToggle, activeTab, onTabChange }: SidebarProps) 
         { title: "Multimedia", url: "/organizer-dashboard", icon: Image, tab: "multimedia" },
         { title: "Help Support", url: "/organizer-dashboard", icon: BarChart3, tab: "reports" },
         { title: "Program Flow", url: "/organizer-dashboard", icon: Workflow, tab: "program" },
+          {title: "Multimedia Monitor",path: "/admin-multimedia",icon: Eye},
+  {title: "AI Video Generator",url: "/video-generator",icon: Sparkles},
       ];
     }
   }
